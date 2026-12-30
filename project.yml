@@ -1,0 +1,57 @@
+name: LANFile
+options:
+  bundleIdPrefix: com.lanfile
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  AMSMB2:
+    url: https://github.com/amosavian/AMSMB2
+    from: 3.0.0
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  LANFile:
+    type: application
+    platform: iOS
+    sources:
+      - path: LANFile
+    dependencies:
+      - package: AMSMB2
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lanfile.app
+        PRODUCT_NAME: LANFile
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 局域文件
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSLocalNetworkUsageDescription: 需要访问本地网络，才能连接同一 Wi-Fi 下电脑的共享文件夹。
+        NSBonjourServices:
+          - _lanfile._tcp
+          - _smb._tcp
+        ITSAppUsesNonExemptEncryption: false
