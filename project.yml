@@ -23,7 +23,7 @@ targets:
   LANFile:
     type: application
     platform: iOS
-sources:
+    sources:
       - path: App
       - path: Models
       - path: Services
