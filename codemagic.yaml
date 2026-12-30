@@ -12,6 +12,9 @@ workflows:
       - name: Install XcodeGen
         script: |
           brew install xcodegen
+      - name: Make app icon
+        script: |
+          python3 Tools/make_icon.py
       - name: Generate project
         script: |
           xcodegen generate
