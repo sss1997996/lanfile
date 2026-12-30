@@ -88,8 +88,7 @@ enum WebPage {
           var acc = "";
           for (var i = 0; i < parts.length; i++){
             acc = acc ? acc + "/" + parts[i] : parts[i];
-            html += ' / <a href="#" onclick="load(decodeURIComponent(\'' + encodeURIComponent(acc) + '\'));return false;">' + parts[i] + '</a>';
-          }
+                       html += ' / <a href="#" onclick="load(decodeURIComponent(\\'' + encodeURIComponent(acc) + '\\''));return false;">' + parts[i] + '</a>';
           box.innerHTML = html;
         }
 
