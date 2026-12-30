@@ -169,8 +169,8 @@ final class HTTPSession {
 
     private func handle(_ request: HTTPRequest, rest: Data) {
         switch (request.method, request.path) {
-        case ("GET", "/"), ("GET", "/index.html"):
-            respond(200, WebPage.index(deviceName: NetInfo.deviceName))
+                case ("GET", "/"), ("GET", "/index.html"):
+            respond(200, WebPage.index(deviceName: NetInfo.deviceName), contentType: "text/html; charset=utf-8")
         case ("GET", "/api/list"):
             respondJSON(listPayload(request.query["path"] ?? ""))
         case ("GET", "/download"):
