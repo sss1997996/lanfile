@@ -28,8 +28,17 @@ workflows:
             build
       - name: Package IPA
         script: |
+          set -e
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/LANFile.app Payload/
+          FW="build/Build/Products/Release-iphoneos/AMSMB2.framework"
+          if [ ! -d "$FW" ]; then
+            FW=$(find build -type d -name "AMSMB2.framework" | head -1)
+          fi
+          echo "found framework: $FW"
+          mkdir -p Payload/LANFile.app/Frameworks
+          cp -R "$FW" Payload/LANFile.app/Frameworks/
+          ls -R Payload/LANFile.app/Frameworks
           zip -qry LANFile-unsigned.ipa Payload
     artifacts:
       - LANFile-unsigned.ipa
