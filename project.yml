@@ -23,8 +23,11 @@ targets:
   LANFile:
     type: application
     platform: iOS
-    sources:
-      - path: LANFile
+sources:
+      - path: App
+      - path: Models
+      - path: Services
+      - path: Views
     dependencies:
       - package: AMSMB2
     settings:
