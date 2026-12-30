@@ -1,6 +1,7 @@
 import Foundation
 
 /// 电脑浏览器看到的那个页面，纯内联 HTML/CSS/JS。
+/// v2 — 2026-12-30：面包屑与文件夹行改为 data-p + 事件委托，页面里不再有反斜杠转义。
 enum WebPage {
 
     static func message(title: String, message: String) -> String {
@@ -32,7 +33,7 @@ enum WebPage {
         .title{font-size:16px;font-weight:600}
         .sub{font-size:12px;color:#8e8e93}
         .spacer{flex:1}
-        button,.btn{border:none;background:#0a84ff;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;cursor:pointer}
+        button,.btn{border:none;background:#0a84ff;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;cursor:pointer;text-decoration:none}
         button.ghost{background:#eef2f7;color:#1c1c1e}
         main{max-width:960px;margin:0 auto;padding:20px 24px 60px}
         .crumbs{font-size:13px;color:#6b7280;margin-bottom:14px;word-break:break-all}
@@ -40,6 +41,7 @@ enum WebPage {
         .panel{background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.05);overflow:hidden}
         .row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #f1f2f4}
         .row:last-child{border-bottom:none}
+        .row[data-p]{cursor:pointer}
         .row:hover{background:#fafbfc}
         .ico{font-size:20px;width:26px;text-align:center}
         .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
@@ -54,9 +56,9 @@ enum WebPage {
           <div class="logo">▤</div>
           <div><div class="title">\(deviceName)</div><div class="sub" id="origin"></div></div>
           <div class="spacer"></div>
-          <button class="ghost" onclick="newFolder()">新建文件夹</button>
-          <button onclick="document.getElementById('picker').click()">上传文件</button>
-          <input id="picker" type="file" multiple style="display:none" onchange="pick(this)">
+          <button class="ghost" id="btnNew">新建文件夹</button>
+          <button id="btnUp">上传文件</button>
+          <input id="picker" type="file" multiple style="display:none">
         </header>
         <main>
           <div class="crumbs" id="crumbs"></div>
@@ -84,28 +86,28 @@ enum WebPage {
         function crumbs(path){
           var box = document.getElementById("crumbs");
           var parts = path ? path.split("/") : [];
-          var html = '<a href="#" onclick="load(\\'\\');return false;">根目录</a>';
+          var out = '<a href="#" data-p="">根目录</a>';
           var acc = "";
-          for (var i = 0; i < parts.length; i++){
+          for(var i = 0; i < parts.length; i++){
             acc = acc ? acc + "/" + parts[i] : parts[i];
-                       html += ' / <a href="#" onclick="load(decodeURIComponent(\\'' + encodeURIComponent(acc) + '\\''));return false;">' + parts[i] + '</a>';
-          box.innerHTML = html;
+            out += ' / <a href="#" data-p="' + encodeURIComponent(acc) + '">' + parts[i] + '</a>';
+          }
+          box.innerHTML = out;
         }
 
         function load(path){
-          fetch("/api/list?path=" + encodeURIComponent(path)).then(function(r){return r.json()}).then(function(data){
-            if(data.error){ document.getElementById("list").innerHTML = '<div class="hint">' + data.error + '</div>'; return; }
+          fetch("/api/list?path=" + encodeURIComponent(path)).then(function(r){ return r.json(); }).then(function(data){
+            var list = document.getElementById("list");
+            if(data.error){ list.innerHTML = '<div class="hint">' + data.error + '</div>'; return; }
             current = data.path || "";
             crumbs(current);
             var items = data.items || [];
-            if(items.length === 0){ document.getElementById("list").innerHTML = '<div class="hint">这个文件夹是空的</div>'; return; }
+            if(items.length === 0){ list.innerHTML = '<div class="hint">这个文件夹是空的</div>'; return; }
             var html = "";
             for(var i = 0; i < items.length; i++){
               var it = items[i];
-              var act = it.dir
-                ? 'onclick="load(decodeURIComponent(\\'' + encodeURIComponent(it.path) + '\\'))" style="cursor:pointer"'
-                : "";
-              html += '<div class="row" ' + act + '>';
+              var attr = it.dir ? ' data-p="' + encodeURIComponent(it.path) + '"' : "";
+              html += '<div class="row"' + attr + '>';
               html += '<div class="ico">' + icon(it) + '</div>';
               html += '<div class="name">' + it.name + '</div>';
               html += '<div class="meta">' + (it.dir ? "文件夹" : it.sizeText) + '</div>';
@@ -115,7 +117,9 @@ enum WebPage {
               }
               html += '</div>';
             }
-            document.getElementById("list").innerHTML = html;
+            list.innerHTML = html;
+          }).catch(function(){
+            document.getElementById("list").innerHTML = '<div class="hint">列表加载失败，检查手机端服务是否还在运行</div>';
           });
         }
 
@@ -131,20 +135,36 @@ enum WebPage {
             .catch(function(){ status("上传失败，检查网络后重试"); });
         }
 
-        function pick(input){ uploadFiles(input.files); input.value = ""; }
-
         function newFolder(){
           var name = prompt("新文件夹名称");
           if(!name) return;
           fetch("/api/mkdir?path=" + encodeURIComponent(current) + "&name=" + encodeURIComponent(name), {method:"POST"})
-            .then(function(){ load(current); });
+            .then(function(){ load(current); })
+            .catch(function(){ status("新建失败，检查网络后重试"); });
         }
+
+        document.addEventListener("click", function(e){
+          var el = e.target;
+          while(el && el !== document){
+            if(el.hasAttribute && el.hasAttribute("data-p")){
+              e.preventDefault();
+              load(decodeURIComponent(el.getAttribute("data-p")));
+              return;
+            }
+            el = el.parentNode;
+          }
+        });
+
+        document.getElementById("btnNew").addEventListener("click", newFolder);
+        document.getElementById("btnUp").addEventListener("click", function(){ document.getElementById("picker").click(); });
+        document.getElementById("picker").addEventListener("change", function(){ uploadFiles(this.files); this.value = ""; });
 
         var drop = document.getElementById("drop");
         drop.addEventListener("dragover", function(e){ e.preventDefault(); drop.classList.add("on"); });
         drop.addEventListener("dragleave", function(){ drop.classList.remove("on"); });
         drop.addEventListener("drop", function(e){
-          e.preventDefault(); drop.classList.remove("on");
+          e.preventDefault();
+          drop.classList.remove("on");
           uploadFiles(e.dataTransfer.files);
         });
 
